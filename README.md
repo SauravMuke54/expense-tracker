@@ -1,6 +1,6 @@
 # Expenses — Personal Finance Tracker
 
-A simple, private expense tracker that runs in any browser and can be packaged as an Android app. It tracks your balance, deposits, expenses, recurring bills and quick-add purchases, with charts and Excel export.
+A simple, private expense tracker that runs in any browser and can be packaged as an Android app. It tracks your balance, deposits, expenses, recurring bills, credit cards and quick-add purchases, with monthly budgets, charts and Excel/CSV export.
 
 All data stays on your device. There is no server and no account.
 
@@ -16,9 +16,9 @@ All data stays on your device. There is no server and no account.
 |---|---|
 | ![History](static/history.png) | ![Recurring](static/recurring.png) |
 
-| Settings | |
+| Cards | Settings |
 |---|---|
-| ![Settings](static/settings.png) | |
+| ![Cards](static/cards.png) | ![Settings](static/settings.png) |
 
 ### Mobile
 
@@ -30,8 +30,8 @@ All data stays on your device. There is no server and no account.
   </tr>
   <tr>
     <td align="center"><img src="static/recurring-mobile.png" width="220" alt="Recurring on mobile"><br><sub>Recurring</sub></td>
+    <td align="center"><img src="static/cards-mobile.png" width="220" alt="Cards on mobile"><br><sub>Cards</sub></td>
     <td align="center"><img src="static/settings-mobile.png" width="220" alt="Settings on mobile"><br><sub>Settings</sub></td>
-    <td></td>
   </tr>
 </table>
 
@@ -40,31 +40,36 @@ All data stays on your device. There is no server and no account.
 
 ## Features
 
-- **Balance at a glance.** Current balance = opening balance + deposits − expenses, with a progress bar showing how much of your available money you've spent.
-- **Deposits.** Record money coming in (salary, freelance, gifts) with a date and an optional source.
-- **Categories and sub-categories.** Eight defaults are included (Food, Housing, Transport, Bills & Subscriptions, Health, Shopping, Entertainment, Other). Add, rename-by-recreating, or remove your own.
-- **One-time and repeating expenses.** Repeat daily, weekly, monthly or yearly.
-- **Recurring items.** Rent, subscriptions, EMIs. Entries are created automatically on each due date. Pause, resume or delete them, and see your estimated monthly commitment.
-- **Quick add.** Save fixed-cost items you buy often (for example, "Poha — ₹30"). Tap one on the Add screen to record it for today.
-- **Dashboard.** Stat cards (spent this month, daily average, largest expense, categories used) and charts for:
+- **Balance at a glance.** Current balance = opening balance + deposits − expenses paid by UPI/cash − card payments. Unpaid card spending is tracked separately and only deducted when you pay the card. A progress bar shows how much of your available money you've spent.
+- **Deposits.** Record money coming in (salary, freelance, gifts) with a date and an optional note.
+- **Categories and sub-categories.** Eight defaults are included, each with sensible sub-categories (Food, Housing, Transport, Bills & Subscriptions, Health, Shopping, Entertainment, Other). Add or remove your own.
+- **One-time and repeating expenses.** Repeat daily, weekly, monthly or yearly, and choose how you paid: UPI, Cash or Card.
+- **Recurring items.** Rent, subscriptions, EMIs. Entries are created automatically on each due date. Edit a rule, skip its next occurrence, pause or resume it, set an end date, and see your estimated monthly commitment and upcoming occurrences.
+- **Quick add.** Save fixed-cost items you buy often (for example, "Poha — ₹40"). Tap one on the Add screen to record it for today, and undo if you tapped by mistake.
+- **Credit cards.** Add each card you use. Card expenses are logged against the card and your balance isn't reduced until you record a payment in the Cards tab. Payments above the logged outstanding are allowed (for taxes or fees you didn't log) and flagged on the card.
+- **Monthly budgets.** In Settings → Monthly budgets, set an overall monthly limit and/or per-category limits. The dashboard's Budgets card shows progress bars for whichever month you're viewing, with "left"/"over" amounts and an over-budget count. Each month starts fresh.
+- **Currency.** Pick ₹ (Indian Rupee), $, €, £ or ¥ in Settings → Currency. Every amount updates across the app; changing it does not convert existing numbers.
+- **Edit anything.** Expenses, deposits, recurring rules and card payments can all be edited after the fact.
+- **Undo after delete.** Deleting an expense, deposit, recurring rule, card payment or quick item shows an Undo button in the toast for a few seconds.
+- **Dashboard.** A month selector, balance hero, stat cards (spent in month, daily average, largest expense, categories used), Budgets, Insights (vs last month, savings rate, average per category, card outstanding, category changes) and charts for:
   - daily spending
   - category split
   - top sub-categories
   - monthly totals
   - balance over time
-- **History.** Every transaction grouped by day, with search, category filters and delete.
-- **Excel export.** A workbook with Summary, Transactions (with running balance), Monthly and By Category sheets.
-- **Share.** On a phone, the report opens the system share sheet (email, WhatsApp, Save to Files, and so on).
-- **Backup and restore.** Export all data as JSON and restore it on another device or after reinstalling.
-- **Responsive design.** A sidebar on desktop and a bottom tab bar on phones.
+  - category distribution explorer (time range, clickable categories with sub-category and trend detail)
+- **History.** Every transaction grouped by day, with search, category chips, and filters for date range, type and payment method (plus quick ranges like *This month* and *Last 30 days*). On phones the filters fold behind a **Filters** button with a count badge. Edit or delete any row.
+- **Reports & backup.** Export an Excel workbook (Summary, Transactions with running balance, Monthly, By Category), download a CSV for Google Sheets / Numbers, share the report, or back up and restore all data as JSON.
+- **Dark mode.** A light/dark toggle in the top bar and Settings.
+- **Responsive design.** A sidebar on desktop and a bottom tab bar on phones (Home, Add, History, Recurring, Cards, Settings).
 
 ---
 
 ## Quick start (browser)
 
 1. Open `index.html` in a modern browser, or host the folder on a static host (see below).
-2. Go to **Settings** and set your **opening balance**.
-3. Optionally, add your own categories, sub-categories and quick-add items.
+2. Go to **Settings** and set your **opening balance**, currency and any budgets.
+3. Optionally, add your own categories, sub-categories and quick-add items, and add your cards on the **Cards** tab.
 4. Start recording on the **Add** tab.
 
 The page loads two libraries from a CDN on first launch (Chart.js and SheetJS), plus the Inter font. An internet connection is needed for that first load. See *Offline use* below.
@@ -137,30 +142,31 @@ npx @capacitor/assets generate
 ## Project structure
 
 ```
-expense-app/
-├── index.html          # The whole web app (HTML, CSS and JavaScript)
-└── README.md
-
-expense-mobile/
-├── www/index.html      # Copy of the app used by Capacitor
-├── capacitor.config.json
-├── package.json
-└── README.md           # Android/iOS build guide
+Expense Tracker App/
+├── www/index.html          # The whole web app (HTML, CSS and JavaScript)
+├── static/*.png            # Screenshots used in this README
+├── capacitor.config.json   # Capacitor config (webDir: www, appId, app name)
+├── package.json            # Capacitor dependencies and sync scripts
+├── package-lock.json
+├── README.md               # This guide
+├── .specify/, .github/     # Spec Kit tooling (not part of the app)
+└── android/, ios/          # Generated by `npx cap add android` / `npx cap add ios`
 ```
 
-Keep `www/index.html` in sync with `expense-app/index.html` before each build.
+The whole app lives in `www/index.html` — edit that file, then run `npx cap sync android` before each Android build.
 
-### Inside `index.html`
+### Inside `www/index.html`
 
-- **Styles:** design tokens in `:root` (colours, radius, shadows) and component classes, with media queries at 600px and 900px.
-- **Markup:** sidebar, top bar, the `#view` container, the bottom tab bar, a toast and a modal.
+- **Styles:** design tokens in `:root` (colours, radius, shadows, light and dark themes) and component classes, with mobile-first media queries at 600px, 700px, 900px, 1000px and 1100px.
+- **Markup:** sidebar, top bar, the `#view` container, the bottom tab bar, a toast (with an optional Undo button) and a modal confirmation dialog.
 - **Script sections:**
-  - Constants and helpers (money, dates, icons, escaping, toasts, confirmation dialog)
-  - Data (`load`, `save`, `seed`, `processRecurring`)
+  - Constants and helpers (currencies, default categories, payment methods, money and date formatting, icons, escaping, toasts, undo, confirmation dialog)
+  - Data (`load`, `save`, `seed`, `normalizeDb`, recurring processing)
   - Navigation and rendering (`go`, `render`, Chart.js setup)
-  - One `render…` function per tab
-  - Actions (add, delete, pause, restore, quick add, deposits)
-  - Excel export, sharing and backup
+  - One `render…` function per tab (Dashboard, Add, History, Recurring, Cards, Settings)
+  - Dashboard widgets (budgets, insights, charts, category explorer)
+  - Actions (add, edit, delete with undo, deposits, quick add, recurring controls, card payments)
+  - Reports and backup (Excel, CSV, share, JSON export/import)
   - Native support (detects Capacitor and uses the Filesystem and Share plugins)
 
 ---
@@ -172,23 +178,31 @@ Everything is stored as one JSON object:
 ```json
 {
   "opening": 10000,
+  "currency": "₹",
+  "theme": "light",
   "categories": [
     { "id": "k3j2h1", "name": "Food", "subs": [{ "id": "a1b2", "name": "Groceries" }] }
   ],
   "expenses": [
-    { "id": "x9", "date": "2026-12-20", "amount": 250, "subId": "a1b2", "desc": "Weekly shop", "recurringId": null }
+    { "id": "x9", "date": "2026-12-20", "amount": 250, "subId": "a1b2", "desc": "Weekly shop", "method": "upi", "recurringId": null }
   ],
   "recurring": [
-    { "id": "r1", "desc": "Rent", "amount": 12000, "subId": "…", "freq": "monthly", "next": "2027-01-01", "active": true }
+    { "id": "r1", "desc": "Rent", "amount": 12000, "subId": "…", "freq": "monthly", "next": "2027-01-01", "endDate": "", "active": true, "method": "upi" }
   ],
   "quickItems": [{ "id": "q1", "name": "Poha", "amount": 30, "subId": "…" }],
-  "deposits": [{ "id": "d1", "date": "2026-12-01", "amount": 50000, "note": "Salary" }]
+  "deposits": [{ "id": "d1", "date": "2026-12-01", "amount": 50000, "note": "Salary" }],
+  "cards": [{ "id": "card1", "name": "HDFC Credit Card", "last4": "4821" }],
+  "cardPayments": [{ "id": "p1", "cardId": "card1", "date": "2026-12-25", "amount": 6000, "note": "Statement payment" }],
+  "budgets": { "monthly": 32000, "cats": { "Food": 5000, "Housing": 16000 } }
 }
 ```
 
-- Expenses reference sub-categories by ID, so renaming a category never breaks history.
+- Expenses reference sub-categories by ID, so adding or removing categories never breaks history.
 - Dates are `YYYY-MM-DD` in local time.
 - Money is stored as numbers rounded to two decimals.
+- `method` is `upi`, `cash` or `card`; card expenses store the `cardId` they were paid with. Expenses created from a quick-add item keep `quickId`, and automatic recurring entries keep `recurringId`.
+- `budgets.cats` maps category names to their monthly limits; only positive values are kept.
+- Older saves and backups are upgraded on load: missing fields (cards, card payments, budgets, currency, theme, payment methods) fall back to safe defaults.
 
 ---
 
@@ -249,7 +263,7 @@ To make it fully offline, download `chart.umd.min.js` (Chart.js 4.4.1) and `xlsx
 - Encrypted backups with a passphrase (AES-GCM via the Web Crypto API)
 - Multi-device sync (needs a backend such as Supabase or MongoDB with an API)
 - Bundled offline libraries and an app icon
-- Monthly budgets with alerts
+- Budget alerts and notifications (the dashboard already tracks monthly budgets)
 
 ---
 
