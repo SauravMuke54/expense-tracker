@@ -67,7 +67,7 @@ All data stays on your device. There is no server and no account.
 
 ## Quick start (browser)
 
-1. Open `index.html` in a modern browser, or host the folder on a static host (see below).
+1. Open `www/index.html` in a modern browser, or host the `www/` folder on a static host (see below).
 2. Go to **Settings** and set your **opening balance**, currency and any budgets.
 3. Optionally, add your own categories, sub-categories and quick-add items, and add your cards on the **Cards** tab.
 4. Start recording on the **Add** tab.
@@ -78,8 +78,8 @@ The page loads two libraries from a CDN on first launch (Chart.js and SheetJS), 
 
 Any static host works. Two simple options:
 
-- **Netlify Drop:** go to app.netlify.com/drop and drag the folder onto the page.
-- **GitHub Pages:** push the folder to a repository and enable Pages in the settings.
+- **Netlify Drop:** go to app.netlify.com/drop and drag the `www/` folder onto the page.
+- **GitHub Pages:** push the repository, then publish the `www/` folder as the site (for example with the *Static HTML* GitHub Pages action, pointed at `www`).
 
 Hosting only serves the page. Your data is still stored in each browser, not on the host.
 
@@ -212,7 +212,7 @@ Everything is stored as one JSON object:
 |---|---|---|
 | Browser | `localStorage`, key `expense-tracker-v1` | Per browser profile and per site address |
 | Android app | WebView `localStorage` in the app's private storage | Removed when you uninstall or clear app data |
-| Exports | Wherever you save them | Plain files (`.xlsx`, `.json`) |
+| Exports | Wherever you save them | Plain files (`.xlsx`, `.csv`, `.json`) |
 
 Clearing browser data or app data erases the expenses. **Back up regularly** from Settings → Reports & backup.
 
@@ -253,7 +253,7 @@ To make it fully offline, download `chart.umd.min.js` (Chart.js 4.4.1) and `xlsx
 | `Could not read script capacitor.settings.gradle` | Run `npx cap sync android` from the project root first. |
 | Gradle download times out | Check your network or VPN. You can download the Gradle zip manually and point `distributionUrl` in `gradle-wrapper.properties` at it. |
 | Installed app shows an empty dashboard | Data is per browser or app. Restore a JSON backup from Settings. |
-| Recurring names look cut off | Update to the latest `index.html` and run `npx cap sync android`. |
+| Recurring names look cut off | Update to the latest `www/index.html` and run `npx cap sync android`. |
 
 ---
 
