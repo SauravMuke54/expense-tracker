@@ -278,6 +278,11 @@ h1,h2,h3,h4{margin:0}
 .search-box .input{padding-left:40px}
 
 .select-pill{width:auto;padding:9px 36px 9px 14px;border-radius:12px;font-weight:600;appearance:none;-webkit-appearance:none;background:var(--elev) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center}
+.dash-filter{align-items:flex-end}
+.dash-range{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.dash-range .filter-l .input{width:158px;padding:8px 11px;font-size:14px}
+.dash-range .btn{height:38px}
+@media (max-width:480px){.dash-range .filter-l .input{width:138px}}
 
 .cat-tile{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--elev)}
 .cat-tile-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
@@ -698,6 +703,7 @@ function seed() {
     cards: [],
     cardPayments: [],
     budgets: {monthly: 0, cats: {}},
+    dashRange: {from: "", to: ""},
     currency: "₹",
     theme: "light"
   };
@@ -720,6 +726,9 @@ function normalizeDb(d) {
     for (const [k, v] of Object.entries(b.cats)) { const n = Number(v); if (n > 0) cats[k] = n; }
   }
   d.budgets = {monthly: Number(b.monthly) > 0 ? Number(b.monthly) : 0, cats};
+  const dr = (d.dashRange && typeof d.dashRange === "object") ? d.dashRange : {};
+  const okDate = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
+  d.dashRange = okDate(dr.from) && okDate(dr.to) && dr.from <= dr.to ? {from: dr.from, to: dr.to} : {from: "", to: ""};
   d.currency = CURRENCIES.some(([sym]) => sym === d.currency) ? d.currency : "₹";
   d.theme = d.theme === "dark" ? "dark" : "light";
   d.expenses.forEach(e => { if (!e.method) e.method = "upi"; });
@@ -737,6 +746,9 @@ function save() { localStorage.setItem(KEY, JSON.stringify(db)); }
 let db = load();
 let tab = "home";
 let month = null;
+let dashCustom = !!(db.dashRange && db.dashRange.from && db.dashRange.to);
+let dashFrom = db.dashRange?.from || "";
+let dashTo = db.dashRange?.to || "";
 let addFreq = "";
 let addKind = "expense";
 let addMethod = "upi";
@@ -857,7 +869,7 @@ const editTitle = () => {
   return editState.kind === "deposit" ? "Edit deposit" : editState.kind === "recurring" ? "Edit recurring" : "Edit expense";
 };
 const PAGES = {
-  home:      {title: () => "Dashboard", sub: () => `Your spending for ${monthLabel(month || today().slice(0, 7))}`, fn: renderHome},
+  home:      {title: () => "Dashboard", sub: () => `Your spending for ${periodLabel()}`, fn: renderHome},
   add:       {title: editTitle, sub: () => editState ? "Change the details and save — the transaction keeps its place in history" : "Record a one-time expense or set up a repeating one", fn: renderAdd},
   history:   {title: () => "History", sub: () => "Search, filter and edit every transaction", fn: renderHistory},
   recurring: {title: () => "Recurring", sub: () => "Bills and subscriptions on autopilot", fn: renderRecurring},
@@ -1097,6 +1109,54 @@ function insightsHtml(exp, m, ym) {
     </div>`;
 }
 
+function dashPeriod() {
+  return dashCustom && dashFrom && dashTo && dashFrom <= dashTo ? [dashFrom, dashTo] : null;
+}
+function periodLabel() {
+  const p = dashPeriod();
+  return p ? `${fmtNice(p[0])} – ${fmtNice(p[1])}` : monthLabel(month || today().slice(0, 7));
+}
+function syncDashFromDb() {
+  dashCustom = !!(db.dashRange && db.dashRange.from && db.dashRange.to);
+  dashFrom = db.dashRange?.from || "";
+  dashTo = db.dashRange?.to || "";
+}
+function saveDashRange() {
+  db.dashRange = dashCustom && dashFrom && dashTo ? {from: dashFrom, to: dashTo} : {from: "", to: ""};
+  save();
+}
+function setDashView(v) {
+  if (v === "__custom") {
+    dashCustom = true;
+    if (!dashFrom || !dashTo || dashFrom > dashTo) { const t = today(); dashFrom = t.slice(0, 7) + "-01"; dashTo = t; }
+  } else {
+    month = v;
+    dashCustom = false;
+  }
+  saveDashRange();
+  render();
+}
+function setDashDate(which, v) {
+  if (!v) { render(); return; }
+  const prevFrom = dashFrom, prevTo = dashTo;
+  if (which === "from") dashFrom = v; else dashTo = v;
+  if (dashFrom > dashTo) {
+    dashFrom = prevFrom; dashTo = prevTo;
+    render();
+    toast("From date must be on or before the To date");
+    return;
+  }
+  saveDashRange();
+  render();
+}
+function clearDashRange() {
+  dashCustom = false;
+  dashFrom = "";
+  dashTo = "";
+  if (!month) month = today().slice(0, 7);
+  saveDashRange();
+  render();
+}
 function renderHome() {
   const exp = sortedExpenses();
   const {total, deposited, balance, cardSpent, cardPaid, cardOutstanding} = totals();
@@ -1105,11 +1165,18 @@ function renderHome() {
   const months = [...new Set([cur, ...exp.map(e => e.date.slice(0, 7))])].sort().reverse();
   if (!month) month = cur;
 
-  const m = exp.filter(e => e.date.startsWith(month));
+  const period = dashPeriod();
+  const isCustom = !!period;
+  const m = isCustom
+    ? exp.filter(e => e.date >= period[0] && e.date <= period[1])
+    : exp.filter(e => e.date.startsWith(month));
   const mSpent = sum(m.map(e => e.amount));
   const [y, mo] = month.split("-").map(Number);
   const ndays = new Date(y, mo, 0).getDate();
-  const elapsed = month === cur ? new Date().getDate() : ndays;
+  const dayDiff = (a, b) => Math.round((parseDate(b) - parseDate(a)) / 864e5) + 1;
+  const elapsed = isCustom
+    ? Math.max(1, dayDiff(period[0], period[1] < today() ? period[1] : today()))
+    : month === cur ? new Date().getDate() : ndays;
   const avg = mSpent / Math.max(elapsed, 1);
   const largest = m.reduce((a, e) => (!a || e.amount > a.amount) ? e : a, null);
   const available = opening + deposited;
@@ -1125,10 +1192,21 @@ function renderHome() {
   const recent = [...m].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
 
   $("#view").innerHTML = `
-    <div class="page-head">
-      <select class="input select-pill" aria-label="Month" onchange="month=this.value;render()">
-        ${months.map(x => `<option value="${x}" ${x === month ? "selected" : ""}>${monthLabel(x)}</option>`).join("")}
+    <div class="page-head dash-filter">
+      <select class="input select-pill" aria-label="Month or custom range" onchange="setDashView(this.value)">
+        ${months.map(x => `<option value="${x}" ${!isCustom && x === month ? "selected" : ""}>${monthLabel(x)}</option>`).join("")}
+        <option value="__custom"${isCustom ? " selected" : ""}>Custom range…</option>
       </select>
+      ${isCustom ? `
+      <div class="dash-range" role="group" aria-label="Custom date range">
+        <label class="filter-l">From
+          <input class="input" type="date" value="${period[0]}" max="${period[1]}" onchange="setDashDate('from', this.value)" aria-label="From date">
+        </label>
+        <label class="filter-l">To
+          <input class="input" type="date" value="${period[1]}" min="${period[0]}" onchange="setDashDate('to', this.value)" aria-label="To date">
+        </label>
+        <button class="btn" type="button" onclick="clearDashRange()">Clear</button>
+      </div>` : ""}
     </div>
 
     <section class="card hero ${balance < 0 ? "neg" : ""}">
@@ -1147,7 +1225,7 @@ function renderHome() {
 
     <div class="stats">
       <div class="stat">
-        <div class="stat-top"><span class="k">Spent in month</span><span class="stat-ic">${icon("wallet")}</span></div>
+        <div class="stat-top"><span class="k">${isCustom ? "Spent in period" : "Spent in month"}</span><span class="stat-ic">${icon("wallet")}</span></div>
         <div class="v">${money(mSpent)}</div>
         <div class="s">${m.length} transaction${m.length === 1 ? "" : "s"}</div>
       </div>
@@ -1169,17 +1247,17 @@ function renderHome() {
     </div>
 
     <div class="grid">
-      ${budgetsHtml(m, month)}
-      ${insightsHtml(exp, m, month)}
+      ${isCustom ? "" : budgetsHtml(m, month)}
+      ${isCustom ? "" : insightsHtml(exp, m, month)}
 
       <div class="card c-8">
-        <div class="card-head"><div><h2>Daily spending</h2><small>${monthLabel(month)}</small></div></div>
+        <div class="card-head"><div><h2>Daily spending</h2><small>${periodLabel()}</small></div></div>
         ${m.length ? `<div class="chart"><canvas id="cDaily"></canvas></div>`
-                   : emptyState("calendar", "No spending this month", "Daily spending will show here once you record an expense.")}
+                   : emptyState("calendar", isCustom ? "No spending in this period" : "No spending this month", "Daily spending will show here once you record an expense.")}
       </div>
 
       <div class="card c-4">
-        <div class="card-head"><div><h2>By category</h2><small>Share of this month</small></div></div>
+        <div class="card-head"><div><h2>By category</h2><small>${isCustom ? "Share of this period" : "Share of this month"}</small></div></div>
         ${catTotals.length ? `
           <div class="chart short"><canvas id="cCat"></canvas></div>
           <div class="legend">
@@ -1188,7 +1266,7 @@ function renderHome() {
                 <i class="dot" style="background:${colorFor(k)}"></i>
                 <span>${esc(k)}</span><b>${money(v)}</b><em>${pct(v, catSum)}</em>
               </div>`).join("")}
-          </div>` : emptyState("tag", "No spending yet", "Expenses you add this month will appear here by category.")}
+          </div>` : emptyState("tag", "No spending yet", isCustom ? "Expenses you add in this period will appear here by category." : "Expenses you add this month will appear here by category.")}
       </div>
 
       <div class="card c-6">
@@ -1222,10 +1300,10 @@ function renderHome() {
 
       <div class="card c-12">
         <div class="card-head">
-          <div><h2>Recent transactions</h2><small>Latest in ${monthLabel(month)}</small></div>
+          <div><h2>Recent transactions</h2><small>Latest in ${periodLabel()}</small></div>
           <button class="btn ghost sm" onclick="go('history')">View all</button>
         </div>
-        ${recent.length ? recent.map(txRow).join("") : emptyState("receipt", "No transactions this month", "Tap Add to record your first expense.")}
+        ${recent.length ? recent.map(txRow).join("") : emptyState("receipt", isCustom ? "No transactions in this period" : "No transactions this month", "Tap Add to record your first expense.")}
       </div>
 
       ${explorerHtml(exp)}
@@ -1233,12 +1311,24 @@ function renderHome() {
 
   /* ----- Charts ----- */
   if (m.length) {
-    const daily = Array(ndays).fill(0);
-    m.forEach(e => { daily[parseInt(e.date.slice(8, 10), 10) - 1] += e.amount; });
+    let daily, dailyLabels;
+    if (isCustom) {
+      const days = [];
+      const endD = parseDate(period[1]);
+      for (let d = parseDate(period[0]); d <= endD; d.setDate(d.getDate() + 1)) days.push(fmt(d));
+      daily = days.map(() => 0);
+      const idx = new Map(days.map((d, i) => [d, i]));
+      m.forEach(e => { const i = idx.get(e.date); if (i !== undefined) daily[i] += e.amount; });
+      dailyLabels = days.map(d => d.slice(5));
+    } else {
+      daily = Array(ndays).fill(0);
+      m.forEach(e => { daily[parseInt(e.date.slice(8, 10), 10) - 1] += e.amount; });
+      dailyLabels = Array.from({length: ndays}, (_, i) => i + 1);
+    }
     drawChart("cDaily", {
       type: "bar",
       data: {
-        labels: Array.from({length: ndays}, (_, i) => i + 1),
+        labels: dailyLabels,
         datasets: [{data: daily.map(round2), backgroundColor: "#6366f1", hoverBackgroundColor: "#4338ca",
                     borderRadius: 6, maxBarThickness: 18}]
       },
@@ -1270,7 +1360,7 @@ function renderHome() {
       data: {
         labels: mk.map(monthShort),
         datasets: [{data: mk.map(k => round2(byMonth[k])),
-                    backgroundColor: mk.map(k => k === month ? cc.barOn : cc.barIdle),
+                    backgroundColor: mk.map(k => !isCustom && k === month ? cc.barOn : cc.barIdle),
                     borderRadius: 6, maxBarThickness: 34}]
       },
       options: axisOpts()
@@ -1377,13 +1467,14 @@ function categoryDetail(r, cat, exp) {
   const total = sum(items.map(e => e.amount));
   const avg = items.length ? total / items.length : 0;
   const subCount = new Set(items.map(e => e.subId)).size;
-  const monthlyTotal = sum(exp.filter(e => subLabel(e.subId).cat === cat && e.date.slice(0, 7) === month).map(e => e.amount));
+  const p = dashPeriod();
+  const monthlyTotal = sum(exp.filter(e => subLabel(e.subId).cat === cat && (p ? e.date >= p[0] && e.date <= p[1] : e.date.slice(0, 7) === month)).map(e => e.amount));
   return `
     <div class="detail" style="border-top:1px solid var(--line);margin-top:20px;padding-top:18px">
       <div class="detail-head">
         <div>
           <h3 style="font-size:16px;display:flex;align-items:center;gap:8px"><i class="dot" style="background:${colorFor(cat)}"></i>${esc(cat)}</h3>
-          <small class="muted">${items.length} transaction${items.length === 1 ? "" : "s"} · ${money(total)} · avg ${money(avg)} · ${subCount} sub-categor${subCount === 1 ? "y" : "ies"} · ${money(monthlyTotal)} this month</small>
+          <small class="muted">${items.length} transaction${items.length === 1 ? "" : "s"} · ${money(total)} · avg ${money(avg)} · ${subCount} sub-categor${subCount === 1 ? "y" : "ies"} · ${money(monthlyTotal)} ${p ? "in selected period" : "this month"}</small>
         </div>
         <button class="btn sm" data-cat="${esc(cat)}" onclick="selectCat(this.dataset.cat)">Close</button>
       </div>
@@ -1452,7 +1543,7 @@ function drawExplorer() {
     data: {
       labels: months.map(monthShort),
       datasets: [{data: months.map(m => round2(byMonth[m] || 0)),
-                  backgroundColor: months.map(m => m === month ? colorFor(selected) : colorFor(selected) + "66"),
+                  backgroundColor: months.map(m => !dashPeriod() && m === month ? colorFor(selected) : colorFor(selected) + "66"),
                   borderRadius: 6, maxBarThickness: 34}]
     },
     options: axisOpts()
@@ -2646,6 +2737,7 @@ async function resetAll() {
   db = seed();
   save();
   month = null;
+  syncDashFromDb();
   editState = null;
   editPaymentId = null; paymentReturnTo = "cards";
   addFreq = ""; addMethod = "upi"; addCardId = "";
@@ -2831,6 +2923,7 @@ async function importBackup(input) {
   resetAddForm();
   editPaymentId = null; paymentReturnTo = "cards";
   month = null;
+  syncDashFromDb();
   histCat = "All"; histType = "all"; histMethod = "all"; histFrom = ""; histTo = "";
   save();
   render();

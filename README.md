@@ -51,7 +51,7 @@ All data stays on your device. There is no server and no account.
 - **Currency.** Pick ₹ (Indian Rupee), $, €, £ or ¥ in Settings → Currency. Every amount updates across the app; changing it does not convert existing numbers.
 - **Edit anything.** Expenses, deposits, recurring rules and card payments can all be edited after the fact.
 - **Undo after delete.** Deleting an expense, deposit, recurring rule, card payment or quick item shows an Undo button in the toast for a few seconds.
-- **Dashboard.** A month selector, balance hero, stat cards (spent in month, daily average, largest expense, categories used), Budgets, Insights (vs last month, savings rate, average per category, card outstanding, category changes) and charts for:
+- **Dashboard.** A month selector — or choose **Custom range…** and pick any two dates (From / To) right on the dashboard; stats, daily-spending, category and recent-transaction cards then cover that period, and the choice is remembered until you clear it or pick a month again (monthly **Budgets** and **Insights** stay month-only). Balance hero, stat cards (spent in month/period, daily average, largest expense, categories used), Budgets, Insights (vs last month, savings rate, average per category, card outstanding, category changes) and charts for:
   - daily spending
   - category split
   - top sub-categories
@@ -193,7 +193,8 @@ Everything is stored as one JSON object:
   "deposits": [{ "id": "d1", "date": "2026-12-01", "amount": 50000, "note": "Salary" }],
   "cards": [{ "id": "card1", "name": "HDFC Credit Card", "last4": "4821" }],
   "cardPayments": [{ "id": "p1", "cardId": "card1", "date": "2026-12-25", "amount": 6000, "note": "Statement payment" }],
-  "budgets": { "monthly": 32000, "cats": { "Food": 5000, "Housing": 16000 } }
+  "budgets": { "monthly": 32000, "cats": { "Food": 5000, "Housing": 16000 } },
+  "dashRange": { "from": "2026-12-10", "to": "2027-01-15" }
 }
 ```
 
@@ -202,6 +203,7 @@ Everything is stored as one JSON object:
 - Money is stored as numbers rounded to two decimals.
 - `method` is `upi`, `cash` or `card`; card expenses store the `cardId` they were paid with. Expenses created from a quick-add item keep `quickId`, and automatic recurring entries keep `recurringId`.
 - `budgets.cats` maps category names to their monthly limits; only positive values are kept.
+- `dashRange` is the dashboard's custom date range (`from`/`to`, or both empty for month mode).
 - Older saves and backups are upgraded on load: missing fields (cards, card payments, budgets, currency, theme, payment methods) fall back to safe defaults.
 
 ---
